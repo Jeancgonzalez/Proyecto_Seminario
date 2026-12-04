@@ -1,0 +1,15 @@
+verificacion,violaciones,resultado
+activos + inactivos distinto del total de socios,0,OK
+asistencias después del vencimiento,0,OK
+asistencias sin socio,0,OK
+clases con más confirmadas que cupo,0,OK
+documento con formato inválido (no 6 a 12 dígitos),0,OK
+plan fuera del catálogo,0,OK
+renovaciones sin socio,0,OK
+reservas activas duplicadas (misma clase y socio),0,OK
+reservas sin clase,0,OK
+reservas sin radicado,0,OK
+reservas sin socio,0,OK
+socios sin radicado,0,OK
+ultima_asistencia distinta de la última asistencia real,0,OK
+vencimiento anterior al inicio,0,OK
