@@ -1,0 +1,18 @@
+{
+  "name": "energia-total-mcp",
+  "version": "0.1.0",
+  "description": "Servidor MCP del Gimnasio Energía Total (Seminario de Actualización 2026-2)",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "inspector": "npx @modelcontextprotocol/inspector node src/index.js",
+    "test:fechas": "node src/pruebas_fechas.js"
+  },
+  "engines": { "node": ">=20.12" },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.20.0",
+    "@supabase/supabase-js": "^2.45.0",
+    "zod": "^3.25.0"
+  }
+}

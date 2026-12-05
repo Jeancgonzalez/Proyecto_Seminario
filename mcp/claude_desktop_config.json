@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "energia-total": {
+      "command": "node",
+      "args": ["C:/RUTA/ABSOLUTA/energia-total/mcp/src/index.js"],
+      "env": {
+        "SUPABASE_URL": "https://TU-PROYECTO.supabase.co",
+        "SUPABASE_SERVICE_ROLE_KEY": "PEGAR_AQUI_SOLO_EN_TU_COPIA_LOCAL"
+      }
+    }
+  }
+}
