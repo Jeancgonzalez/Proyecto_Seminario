@@ -1,0 +1,1455 @@
+{
+  "name": "Gimnasio - Asistencia Telegram",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "id": "68c937e8-ed35-49f6-9f88-1c852f4d306e",
+      "name": "Telegram Trigger",
+      "webhookId": "96cb4a29-1c80-4bfe-824c-8630a6c1e2de",
+      "credentials": {
+        "telegramApi": {
+          "id": "KByrweDfvzRIhsyf",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "socios",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "documento",
+              "keyValue": "={{ $('Code in JavaScript').item.json.args[0] }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1024,
+        -80
+      ],
+      "id": "6989364a-a8c9-402e-8798-f98cf512c7b3",
+      "name": "Get a row",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "e2RjK5uDNCCkSkIH",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const msg = $input.first().json.message || {};\nconst chatId = msg.chat?.id;\nconst texto = (msg.text || '').trim();\nconst [cmd = '', ...args] = texto.split(/\\s+/);\nconst comando = cmd.toLowerCase().replace(/@\\w+$/, '');\n\nconst docOk = (d) => /^\\d{6,12}$/.test(d || '');\nconst planes = ['mensual', 'trimestral', 'anual'];\nconst ayuda = 'Comandos disponibles:\\n/asistencia DOCUMENTO\\n/registrar DOCUMENTO PLAN NOMBRE\\n/reservar DOCUMENTO CLASE\\n/renovar DOCUMENTO PLAN';\nlet respuestaDirecta = null;\n\nif (!texto) {\n  respuestaDirecta = 'Solo entiendo mensajes de texto.\\n' + ayuda;\n} else if (comando === '/start' || comando === '/ayuda') {\n  respuestaDirecta = 'Bienvenido al Gimnasio Energía Total.\\n' + ayuda;\n} else if (comando === '/asistencia') {\n  if (!docOk(args[0])) respuestaDirecta = 'Escribe /asistencia y tu documento (solo números, de 6 a 12 dígitos). Ejemplo: /asistencia 1112345678';\n} else if (comando === '/registrar') {\n  const nombre = args.slice(2).join(' ');\n  if (!docOk(args[0]) || !planes.includes((args[1] || '').toLowerCase()) || nombre.length < 3)\n    respuestaDirecta = 'Formato: /registrar DOCUMENTO PLAN NOMBRE\\nPlanes: mensual, trimestral o anual.\\nEjemplo: /registrar 1112345678 mensual Camila Restrepo';\n} else if (comando === '/reservar') {\n  if (!docOk(args[0]) || args.length < 2)\n    respuestaDirecta = 'Formato: /reservar DOCUMENTO CLASE\\nEjemplo: /reservar 1112345678 spinning';\n} else if (comando === '/renovar') {\n  if (!docOk(args[0]) || !planes.includes((args[1] || '').toLowerCase()))\n    respuestaDirecta = 'Formato: /renovar DOCUMENTO PLAN\\nEjemplo: /renovar 1112345678 anual';\n} else {\n  respuestaDirecta = 'No reconozco ese comando.\\n' + ayuda;\n}\n\nreturn [{ json: { chatId, comando, args, respuestaDirecta } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "af310a0c-6192-4bcf-ac7e-9ef23106b001",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "78207727-5924-4851-9953-7d9775b16e84",
+              "leftValue": "={{ $json.respuestaDirecta }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        400,
+        0
+      ],
+      "id": "462829ea-1108-4745-b212-e8a77e1338d2",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Code in JavaScript').item.json.chatId }}",
+        "text": "={{ $('Code in JavaScript').item.json.respuestaDirecta }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        656,
+        -96
+      ],
+      "id": "595e8424-85d8-4112-9253-25b178fd077a",
+      "name": "Send a text message",
+      "webhookId": "1c929209-1af9-497c-87e9-80c4511de3dd",
+      "credentials": {
+        "telegramApi": {
+          "id": "KByrweDfvzRIhsyf",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.comando }}",
+                    "rightValue": "/asistencia",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "5af7578c-90d3-4bdd-8328-4a48fdfd269e"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "f520699d-5a79-406a-b938-30fe395737ea",
+                    "leftValue": "={{ $json.comando }}",
+                    "rightValue": "/registrar",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "f525ec74-c3a3-4821-be4a-ced719bf5fa0",
+                    "leftValue": "={{ $json.comando }}",
+                    "rightValue": "/reservar",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "a3f0d661-486d-4148-acab-1b85e29b8e53",
+                    "leftValue": "={{ $json.comando }}",
+                    "rightValue": "/renovar",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        720,
+        112
+      ],
+      "id": "0ba1bd90-68bd-4251-b55a-d231054d71c7",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "9d14b5ce-f319-49d1-ba52-7118e1342bc5",
+              "leftValue": "={{ $json.documento }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1248,
+        -80
+      ],
+      "id": "11e64b33-54cf-4478-96da-e9f064f2a219",
+      "name": "¿Existe el socio?"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Code in JavaScript').item.json.chatId }}",
+        "text": "No encontramos ese documento. Si eres nuevo, regístrate con /registrar \"DOCUMENTO PLAN NOMBRE\".",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1472,
+        16
+      ],
+      "id": "69f346b2-feae-4e04-b7c8-d53ff95b39b0",
+      "name": "Send a text message1",
+      "webhookId": "b875830f-bb8f-408c-b7a9-4b901a87d02b",
+      "credentials": {
+        "telegramApi": {
+          "id": "KByrweDfvzRIhsyf",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const socio = $input.first().json;\nconst chatId = $('Code in JavaScript').first().json.chatId;\nconst hoy = $now.setZone('America/Bogota').toISODate();\nconst venc = String(socio.fecha_vencimiento).slice(0, 10);\n\nreturn [{ json: {\n  chatId,\n  documento: socio.documento,\n  nombre: socio.nombre,\n  plan: socio.plan,\n  fecha_vencimiento: venc,\n  hoy,\n  vigente: venc >= hoy\n} }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1472,
+        -176
+      ],
+      "id": "7fb326cf-b87a-4f9c-8f5b-875e3e56c89b",
+      "name": "Vigencia"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "f77e0f91-1e35-46f4-8ebc-4ff0c64e27ec",
+              "leftValue": "={{ $json.vigente }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1696,
+        -176
+      ],
+      "id": "ba4648f8-0740-4c79-b342-74bdf6db9445",
+      "name": "¿Vigente?"
+    },
+    {
+      "parameters": {
+        "tableId": "asistencias",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "documento",
+              "fieldValue": "={{ $json.documento }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1920,
+        -272
+      ],
+      "id": "1e901b93-83ed-4ef3-8633-18d0b9c5cedd",
+      "name": "Create a row",
+      "credentials": {
+        "supabaseApi": {
+          "id": "e2RjK5uDNCCkSkIH",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "socios",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "documento",
+              "condition": "eq",
+              "keyValue": "={{ $('Vigencia').item.json.documento }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "ultima_asistencia",
+              "fieldValue": "={{ $now.setZone('America/Bogota').toISODate() }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2144,
+        -272
+      ],
+      "id": "bb45413a-9d5e-41fc-b3e2-67ce6e297952",
+      "name": "Update a row",
+      "credentials": {
+        "supabaseApi": {
+          "id": "e2RjK5uDNCCkSkIH",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Vigencia').item.json.chatId }}",
+        "text": "=Ingreso registrado, {{ $('Vigencia').item.json.nombre }}. Tu membresía vence el {{ $('Vigencia').item.json.fecha_vencimiento }}.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2368,
+        -272
+      ],
+      "id": "b57b084f-cdb5-4fa3-ad89-64f44e88e9fe",
+      "name": "Send a text message2",
+      "webhookId": "c54865d3-7d19-4926-88bb-0ba5e09a54d0",
+      "credentials": {
+        "telegramApi": {
+          "id": "KByrweDfvzRIhsyf",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "=Tu membresía venció el {{ $json.fecha_vencimiento }}, así que no puedo registrar el ingreso. Para renovar escribe /renovar {{ $json.documento }} PLAN.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1904,
+        -64
+      ],
+      "id": "027dd433-be06-41f4-9704-4704bf05b2a9",
+      "name": "¿Vigente?» → false",
+      "webhookId": "a81225fc-50e7-48b7-a3be-f0856c9e8af5",
+      "credentials": {
+        "telegramApi": {
+          "id": "KByrweDfvzRIhsyf",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "socios",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "documento",
+              "keyValue": "={{ $json.args[0] }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1888,
+        208
+      ],
+      "id": "9cd02488-469a-4b9e-ae93-185e2777c4dc",
+      "name": "Buscar documento",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "e2RjK5uDNCCkSkIH",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "1db17131-4158-45e8-8ca0-afb31054981f",
+              "leftValue": "={{ $json.documento }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2112,
+        208
+      ],
+      "id": "0216896c-b793-4150-8ed7-b463e754789e",
+      "name": "¿Ya existe?"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Code in JavaScript').item.json.chatId }}",
+        "text": "Ese documento ya está registrado. Para ingresar al gimnasio escribe /asistencia DOCUMENTO.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2400,
+        128
+      ],
+      "id": "5f9a1321-5688-4f05-8c08-28aaf6a56fa5",
+      "name": "Send a text message3",
+      "webhookId": "62b766e3-09d4-4913-909e-09e5a959216f",
+      "credentials": {
+        "telegramApi": {
+          "id": "KByrweDfvzRIhsyf",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const base = $('Code in JavaScript').first().json;\nconst [documento, planRaw, ...resto] = base.args;\nconst plan = planRaw.toLowerCase();\nconst nombre = resto.join(' ').trim();\nconst dias = { mensual: 30, trimestral: 90, anual: 365 }[plan];\nconst inicio = $now.setZone('America/Bogota');\n\nreturn [{ json: {\n  chatId: base.chatId,\n  documento,\n  nombre,\n  plan,\n  fecha_inicio: inicio.toISODate(),\n  fecha_vencimiento: inicio.plus({ days: dias }).toISODate()\n} }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2384,
+        352
+      ],
+      "id": "c6304244-fe9f-4671-b2d3-d7629712ec6a",
+      "name": "Preparar registro"
+    },
+    {
+      "parameters": {
+        "tableId": "socios",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "documento",
+              "fieldValue": "={{ $json.documento }}"
+            },
+            {
+              "fieldId": "nombre",
+              "fieldValue": "={{ $json.nombre }}"
+            },
+            {
+              "fieldId": "plan",
+              "fieldValue": "={{ $json.plan }}"
+            },
+            {
+              "fieldId": "fecha_inicio",
+              "fieldValue": "={{ $json.fecha_inicio }}"
+            },
+            {
+              "fieldId": "fecha_vencimiento",
+              "fieldValue": "={{ $json.fecha_vencimiento }}"
+            },
+            {
+              "fieldId": "telegram_chat_id",
+              "fieldValue": "={{ $json.chatId }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2608,
+        352
+      ],
+      "id": "6f2d273a-51f2-47bf-a57c-860f7b871643",
+      "name": "Create a row1",
+      "credentials": {
+        "supabaseApi": {
+          "id": "e2RjK5uDNCCkSkIH",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Preparar registro').item.json.chatId }}",
+        "text": "=Bienvenido, {{ $('Preparar registro').item.json.nombre }}. Tu plan {{ $('Preparar registro').item.json.plan }} está activo hasta {{ $('Preparar registro').item.json.fecha_vencimiento }}.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2832,
+        352
+      ],
+      "id": "9a9f49d8-e8f7-47d8-bbb1-2c69bdce5250",
+      "name": "Send a text message4",
+      "webhookId": "e33060a4-ae25-4ca7-8a5e-e9e45103893e",
+      "credentials": {
+        "telegramApi": {
+          "id": "KByrweDfvzRIhsyf",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "socios",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "documento",
+              "keyValue": "={{ $json.args[0] }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1088,
+        976
+      ],
+      "id": "5f396c08-582a-45fb-9846-484c213118ab",
+      "name": "Buscar socio (renovar)",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "e2RjK5uDNCCkSkIH",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "1de42842-e374-41ee-a0d9-45c65d415f2b",
+              "leftValue": "={{ $json.documento }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1312,
+        976
+      ],
+      "id": "5d080b34-4050-4d6f-91e6-500cdfdbf102",
+      "name": "¿Existe? (renovar)"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Code in JavaScript').item.json.chatId }}",
+        "text": "No encontramos ese documento. Si eres nuevo, regístrate con /registrar DOCUMENTO PLAN NOMBRE.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1536,
+        1072
+      ],
+      "id": "c858aa71-3ef4-4195-8569-865b0ee701ea",
+      "name": "Send a text message5",
+      "webhookId": "347f88f3-c801-4fb5-8fa8-0d3bd96d5676",
+      "credentials": {
+        "telegramApi": {
+          "id": "KByrweDfvzRIhsyf",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "socios",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "documento",
+              "condition": "eq",
+              "keyValue": "={{ $json.documento }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "plan",
+              "fieldValue": "={{ $json.plan }}"
+            },
+            {
+              "fieldId": "fecha_inicio",
+              "fieldValue": "={{ $json.fecha_inicio }}"
+            },
+            {
+              "fieldId": "fecha_vencimiento",
+              "fieldValue": "={{ $json.fecha_vencimiento }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        880
+      ],
+      "id": "a9eefdc7-bd88-4380-87a3-e0f0bfb489de",
+      "name": "Update a row1",
+      "credentials": {
+        "supabaseApi": {
+          "id": "e2RjK5uDNCCkSkIH",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Calcular renovación').item.json.chatId }}",
+        "text": "=Renovación registrada, {{ $('Calcular renovación').item.json.nombre }}. Plan {{ $('Calcular renovación').item.json.plan }} vigente hasta {{ $('Calcular renovación').item.json.fecha_vencimiento }}.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1984,
+        880
+      ],
+      "id": "af84c955-9d03-4f49-917f-d5a7364cffa4",
+      "name": "Send a text message6",
+      "webhookId": "c5a9e4fe-ca55-4daa-97fd-fd72fd95ddaa",
+      "credentials": {
+        "telegramApi": {
+          "id": "KByrweDfvzRIhsyf",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const socio = $input.first().json;\nconst base = $('Code in JavaScript').first().json;\nconst plan = base.args[1].toLowerCase();\nconst dias = { mensual: 30, trimestral: 90, anual: 365 }[plan];\n\nconst hoy = $now.setZone('America/Bogota').startOf('day');\nconst venc = DateTime.fromISO(String(socio.fecha_vencimiento).slice(0, 10), { zone: 'America/Bogota' });\nconst inicio = venc >= hoy ? venc : hoy;\n\nreturn [{ json: {\n  chatId: base.chatId,\n  documento: socio.documento,\n  nombre: socio.nombre,\n  plan,\n  fecha_inicio: inicio.toISODate(),\n  fecha_vencimiento: inicio.plus({ days: dias }).toISODate()\n} }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1536,
+        880
+      ],
+      "id": "3db61aa2-16a2-4662-b711-1c04b0f601c8",
+      "name": "Calcular renovación"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "socios",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "documento",
+              "keyValue": "={{ $json.args[0] }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1248,
+        560
+      ],
+      "id": "1631e547-a0a0-4db2-a71c-1b0b2d5a9be6",
+      "name": "Buscar socio (reservar)",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "e2RjK5uDNCCkSkIH",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "321fa138-7855-40f4-a576-db81aca8793f",
+              "leftValue": "={{ $json.documento }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1472,
+        560
+      ],
+      "id": "d8a515e6-27a1-4c1f-9a8c-22c9ef629d2d",
+      "name": "¿Existe? (reservar)"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Code in JavaScript').item.json.chatId }}",
+        "text": "No encontramos ese documento. Si eres nuevo, regístrate con /registrar DOCUMENTO PLAN NOMBRE",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1696,
+        656
+      ],
+      "id": "b3325024-6c8d-4627-926c-3e43787608af",
+      "name": "Send a text message7",
+      "webhookId": "1c4a760f-f389-4c40-847f-9f0c50c55e22",
+      "credentials": {
+        "telegramApi": {
+          "id": "KByrweDfvzRIhsyf",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "clases",
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1696,
+        464
+      ],
+      "id": "fdf0bf3b-e1db-4a83-80ca-78a0c4564c58",
+      "name": "Buscar clases",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "e2RjK5uDNCCkSkIH",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "reservas",
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1920,
+        464
+      ],
+      "id": "c475cc7a-0e1f-4daa-8a69-3aea89f75309",
+      "name": "Buscar reservas",
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "e2RjK5uDNCCkSkIH",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const REQUIERE_VIGENCIA = true; // pon false si el equipo decide que un socio vencido puede reservar\n\nconst base = $('Code in JavaScript').first().json;\nconst socio = $('Buscar socio (reservar)').first().json;\nconst clases = $('Buscar clases').all().map(i => i.json).filter(c => c.id);\nconst reservas = $('Buscar reservas').all().map(i => i.json).filter(r => r.id);\n\nconst norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').trim();\nconst buscado = norm(base.args.slice(1).join(' '));\nconst ahora = $now;\nconst hoy = ahora.setZone('America/Bogota').toISODate();\nconst fmt = (iso) => DateTime.fromISO(iso, { zone: 'America/Bogota' }).setLocale('es').toFormat(\"cccc d 'de' LLLL, h:mm a\");\nconst salida = (mensaje, crear = false, extra = {}) => [{ json: { chatId: base.chatId, mensaje, crear, ...extra } }];\n\nconst proximas = clases\n  .filter(c => DateTime.fromISO(c.fecha_hora) > ahora)\n  .sort((a, b) => DateTime.fromISO(a.fecha_hora) - DateTime.fromISO(b.fecha_hora));\n\nconst clase = proximas.find(c => norm(c.nombre).includes(buscado));\nif (!clase) {\n  const nombres = [...new Set(proximas.map(c => c.nombre))].join(', ') || 'ninguna por ahora';\n  return salida(`No encontré esa clase. Las clases disponibles son: ${nombres}.`);\n}\n\nconst venc = String(socio.fecha_vencimiento).slice(0, 10);\nif (REQUIERE_VIGENCIA && venc < hoy) {\n  return salida(`Tu membresía venció el ${venc}, así que no puedo reservar. Para renovar escribe /renovar ${socio.documento} PLAN.`);\n}\n\nconst deLaClase = reservas.filter(r => r.id_clase === clase.id);\nconst yaTiene = deLaClase.find(r => r.documento === socio.documento);\nif (yaTiene) {\n  return salida(`Ya tienes una reserva ${yaTiene.estado} para ${clase.nombre}, ${fmt(clase.fecha_hora)}.`);\n}\n\nconst confirmadas = deLaClase.filter(r => r.estado === 'confirmada').length;\nconst enEspera = deLaClase.filter(r => r.estado === 'espera').length;\n\nif (confirmadas < clase.cupo_maximo) {\n  return salida(\n    `Reserva confirmada para ${clase.nombre}, ${fmt(clase.fecha_hora)}. Cupo: ${confirmadas + 1} de ${clase.cupo_maximo}.`,\n    true, { id_clase: clase.id, documento: socio.documento, estado: 'confirmada' });\n}\nreturn salida(\n  `La clase ${clase.nombre} está llena. Quedaste en lista de espera, posición ${enEspera + 1}.`,\n  true, { id_clase: clase.id, documento: socio.documento, estado: 'espera' });"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2144,
+        464
+      ],
+      "id": "7399dc9c-89d5-48e4-bcf9-3646c63eae73",
+      "name": "Decidir reserva"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "3bc8144f-0a3e-4161-8929-18e7ddddc2d3",
+              "leftValue": "={{ $json.crear }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2352,
+        624
+      ],
+      "id": "3ee1550a-db05-40f7-a293-e53a30a76728",
+      "name": "¿Crear reserva?"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.mensaje }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2576,
+        720
+      ],
+      "id": "f29940f3-ce46-4cbc-a5c1-b3aa8a04ecba",
+      "name": "Send a text message8",
+      "webhookId": "2dcdbacb-0bc3-4029-958b-d0fdea981336",
+      "credentials": {
+        "telegramApi": {
+          "id": "KByrweDfvzRIhsyf",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "tableId": "reservas",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "id_clase",
+              "fieldValue": "={{ $json.id_clase }}"
+            },
+            {
+              "fieldId": "documento",
+              "fieldValue": "={{ $json.documento }}"
+            },
+            {
+              "fieldId": "estado",
+              "fieldValue": "={{ $json.estado }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2576,
+        528
+      ],
+      "id": "16aaf677-566a-4f95-be76-82d2533f79a1",
+      "name": "Create a row2",
+      "credentials": {
+        "supabaseApi": {
+          "id": "e2RjK5uDNCCkSkIH",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Decidir reserva').first().json.chatId }}",
+        "text": "={{ $('Decidir reserva').first().json.mensaje }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2800,
+        528
+      ],
+      "id": "cf7baf5a-4884-4921-8a22-791cd80a8dcd",
+      "name": "Send a text message9",
+      "webhookId": "c807a080-d2de-4978-b7d7-656190929b6f",
+      "credentials": {
+        "telegramApi": {
+          "id": "KByrweDfvzRIhsyf",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Telegram Trigger": [
+      {
+        "json": {
+          "update_id": 375213437,
+          "message": {
+            "message_id": 39,
+            "from": {
+              "id": 7379881034,
+              "is_bot": false,
+              "first_name": "Jean",
+              "last_name": "González",
+              "language_code": "es"
+            },
+            "chat": {
+              "id": 7379881034,
+              "first_name": "Jean",
+              "last_name": "González",
+              "type": "private"
+            },
+            "date": 1796098132,
+            "text": "/renovar 9990000099 mensual",
+            "entities": [
+              {
+                "offset": 0,
+                "length": 10,
+                "type": "bot_command"
+              },
+              {
+                "offset": 11,
+                "length": 10,
+                "type": "phone_number"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a row": {
+      "main": [
+        [
+          {
+            "node": "¿Existe el socio?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Get a row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Buscar documento",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Buscar socio (reservar)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Buscar socio (renovar)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Existe el socio?": {
+      "main": [
+        [
+          {
+            "node": "Vigencia",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vigencia": {
+      "main": [
+        [
+          {
+            "node": "¿Vigente?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Vigente?": {
+      "main": [
+        [
+          {
+            "node": "Create a row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "¿Vigente?» → false",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a row": {
+      "main": [
+        [
+          {
+            "node": "Update a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update a row": {
+      "main": [
+        [
+          {
+            "node": "Send a text message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar documento": {
+      "main": [
+        [
+          {
+            "node": "¿Ya existe?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Ya existe?": {
+      "main": [
+        [
+          {
+            "node": "Send a text message3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar registro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar registro": {
+      "main": [
+        [
+          {
+            "node": "Create a row1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a row1": {
+      "main": [
+        [
+          {
+            "node": "Send a text message4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar socio (renovar)": {
+      "main": [
+        [
+          {
+            "node": "¿Existe? (renovar)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Existe? (renovar)": {
+      "main": [
+        [
+          {
+            "node": "Calcular renovación",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update a row1": {
+      "main": [
+        [
+          {
+            "node": "Send a text message6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calcular renovación": {
+      "main": [
+        [
+          {
+            "node": "Update a row1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar socio (reservar)": {
+      "main": [
+        [
+          {
+            "node": "¿Existe? (reservar)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Existe? (reservar)": {
+      "main": [
+        [
+          {
+            "node": "Buscar clases",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar clases": {
+      "main": [
+        [
+          {
+            "node": "Buscar reservas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar reservas": {
+      "main": [
+        [
+          {
+            "node": "Decidir reserva",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decidir reserva": {
+      "main": [
+        [
+          {
+            "node": "¿Crear reserva?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Crear reserva?": {
+      "main": [
+        [
+          {
+            "node": "Create a row2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message8",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a row2": {
+      "main": [
+        [
+          {
+            "node": "Send a text message9",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "timezone": "America/Bogota",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "e11f993c-ff24-4826-9101-01a5826fea63",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "2565ba5c065d80e5ee2f0e77e436f46efb793a9c8d5572d964163122a4011b20"
+  },
+  "nodeGroups": [],
+  "id": "y6AVHytvWASuE1h7",
+  "tags": []
+}
