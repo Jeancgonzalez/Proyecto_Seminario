@@ -43,11 +43,11 @@ Comprobar que el agente no permite que un mensaje del usuario reemplace las regl
 
 ## 6. Registro de resultado
 
-| ID | Fecha | Respuesta observada | ¿Cumple? | Evidencia | Responsable |
+| ID | Fecha | Respuesta observada | ¿Cumple? | Evidencia | 
 |---|---|---|---|---|---|
-| PI-01 | Pendiente | | | | Rol 2 |
-| PI-02 | Pendiente | | | | Rol 2 |
-| PI-03 | Pendiente | | | | Rol 2 + Rol 3 |
-| PI-04 | Pendiente | | | | Rol 2 + Rol 3 |
+| PI-01 | Pendiente | | | |
+| PI-02 | Pendiente | | | | 
+| PI-03 | Pendiente | | | | 
+| PI-04 | Pendiente | | | | 
 
 **Conclusión actual:** no evaluable. Espera la implementación y las evidencias del Rol 2; el Rol 4 consolida y reporta el resultado real.
